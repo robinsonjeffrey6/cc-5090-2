@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="640" viewBox="0 0 980 640" font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#ffb454"/>
+    </marker>
+  </defs>
+  <rect width="980" height="640" fill="#0e1726"/>
+  <text x="30" y="40" fill="#e6eefc" font-size="22" font-weight="700">船舱货载模拟器 · 操作图（index.html 窗口布局）</text>
+  <text x="30" y="64" fill="#93a7c8" font-size="13">红框编号对应窗口面板；③ 即“吃水姿态示意”所处的位置，固定在操作区域右侧。</text>
+
+  <!-- 顶部工具栏 -->
+  <rect x="30" y="84" width="920" height="46" rx="8" fill="#16233b" stroke="#2c436b"/>
+  <text x="46" y="113" fill="#4ea1ff" font-size="14" font-weight="600">顶部：局面选择 / 换舱约定（进度分配·瞬时换舱）/ 复位 / 导出 JSON / 查看操作图</text>
+
+  <!-- 左列 -->
+  <rect x="30" y="146" width="540" height="220" rx="8" fill="#16233b" stroke="#2c436b"/>
+  <circle cx="54" cy="172" r="13" fill="#4ea1ff"/><text x="50" y="177" fill="#081322" font-size="14" font-weight="700">1</text>
+  <text x="76" y="177" fill="#e6eefc" font-size="15" font-weight="600">甲板操作区：直接拖动物箱，跨舱门搬运，绑扎点吸附固定</text>
+  <rect x="50" y="192" width="500" height="158" rx="6" fill="#1d2e4d"/>
+  <rect x="50" y="192" width="500" height="72" fill="rgba(224,108,117,.12)"/>
+  <rect x="50" y="278" width="500" height="72" fill="rgba(97,175,239,.12)"/>
+  <rect x="50" y="264" width="500" height="14" fill="rgba(200,155,94,.3)"/>
+  <text x="62" y="212" fill="#e06c75" font-size="12">左舷货舱 P</text>
+  <text x="62" y="340" fill="#61afef" font-size="12">右舷货舱 S</text>
+  <text x="62" y="275" fill="#c89b5e" font-size="11">舱门（跨舱带）</text>
+  <rect x="180" y="216" width="70" height="26" rx="5" fill="rgba(78,161,255,.5)" stroke="#4ea1ff"/>
+  <text x="190" y="233" fill="#e6eefc" font-size="11">拖动我 →</text>
+  <circle cx="420" cy="228" r="9" fill="none" stroke="#7ee0a8" stroke-dasharray="3 2"/>
+  <circle cx="470" cy="318" r="9" fill="none" stroke="#ffb454"/>
+  <text x="392" y="206" fill="#7ee0a8" font-size="10">空闲绑扎点</text>
+  <text x="442" y="340" fill="#ffb454" font-size="10">占用中</text>
+
+  <rect x="30" y="382" width="540" height="130" rx="8" fill="#16233b" stroke="#2c436b"/>
+  <circle cx="54" cy="408" r="13" fill="#4ea1ff"/><text x="50" y="413" fill="#081322" font-size="14" font-weight="700">4</text>
+  <text x="76" y="413" fill="#e6eefc" font-size="15" font-weight="600">瞬时换舱 vs 按搬运进度分配：总力矩曲线与逐点对照表</text>
+  <polyline points="60,486 160,486 260,460 360,420 460,398 540,398" fill="none" stroke="#7ee0a8" stroke-width="2.5"/>
+  <polyline points="60,486 200,486 210,402 540,398" fill="none" stroke="#ffb454" stroke-width="2.5"/>
+  <text x="60" y="502" fill="#7ee0a8" font-size="11">绿：进度分配（连续过零）</text>
+  <text x="280" y="502" fill="#ffb454" font-size="11">橙：瞬时换舱（中线阶跃）</text>
+
+  <rect x="30" y="528" width="540" height="86" rx="8" fill="#16233b" stroke="#2c436b"/>
+  <circle cx="54" cy="554" r="13" fill="#4ea1ff"/><text x="50" y="559" fill="#081322" font-size="14" font-weight="700">5</text>
+  <text x="76" y="559" fill="#e6eefc" font-size="15" font-weight="600">船员协作舱：船员加入、带局面 id 的协作链接、带姓名的操作日志</text>
+  <text x="76" y="585" fill="#93a7c8" font-size="12">启动：双击 index.html 打开；协作链接形如 index.html?scenario=four_point_cargo</text>
+
+  <!-- 右列 -->
+  <rect x="590" y="146" width="360" height="150" rx="8" fill="#16233b" stroke="#2c436b"/>
+  <circle cx="614" cy="172" r="13" fill="#4ea1ff"/><text x="610" y="177" fill="#081322" font-size="14" font-weight="700">2</text>
+  <text x="636" y="177" fill="#e6eefc" font-size="15" font-weight="600">质心 / 总重 / 力矩读数 + 两舱货单</text>
+  <text x="614" y="205" fill="#93a7c8" font-size="12">跨舱箱按实际所在拆入两舱货单，底部实时核对总重恒等。</text>
+  <rect x="614" y="220" width="150" height="56" rx="6" fill="#1d2e4d"/>
+  <rect x="786" y="220" width="150" height="56" rx="6" fill="#1d2e4d"/>
+  <text x="626" y="244" fill="#e06c75" font-size="12">左舷舱 P 货单</text>
+  <text x="798" y="244" fill="#61afef" font-size="12">右舷舱 S 货单</text>
+  <text x="626" y="266" fill="#7ee0a8" font-size="11">空船+P+S = 全船总重 ✓</text>
+
+  <!-- ③ 吃水姿态示意：重点高亮 -->
+  <rect x="584" y="306" width="372" height="200" rx="10" fill="#16233b" stroke="#ffb454" stroke-width="2.5"/>
+  <circle cx="614" cy="332" r="13" fill="#ffb454"/><text x="610" y="337" fill="#081322" font-size="14" font-weight="700">3</text>
+  <text x="636" y="337" fill="#ffb454" font-size="15" font-weight="700">吃水姿态示意（本图重点标注位置）</text>
+  <rect x="610" y="350" width="320" height="110" rx="6" fill="#1d2e4d"/>
+  <line x1="620" y1="405" x2="920" y2="405" stroke="#4ea1ff" stroke-dasharray="6 4"/>
+  <g transform="rotate(6 770 405)">
+    <rect x="660" y="378" width="220" height="54" rx="14" fill="rgba(78,161,255,.18)" stroke="#4ea1ff" stroke-width="2"/>
+    <circle cx="770" cy="405" r="6" fill="#ffb454"/>
+  </g>
+  <text x="620" y="478" fill="#93a7c8" font-size="11">船体随横倾旋转、水面线倾斜，附四角吃水数值（左前/右前/左后/右后）</text>
+  <line x1="560" y1="256" x2="600" y2="330" stroke="#ffb454" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="470" y="250" fill="#ffb454" font-size="12">③ 就在操作区右侧，与左侧拖拽实时联动</text>
+
+  <rect x="590" y="522" width="360" height="92" rx="8" fill="#16233b" stroke="#2c436b"/>
+  <circle cx="614" cy="548" r="13" fill="#4ea1ff"/><text x="610" y="553" fill="#081322" font-size="14" font-weight="700">6</text>
+  <text x="636" y="553" fill="#e6eefc" font-size="15" font-weight="600">局内目标：配平到港（进度条 + 得分 + 局面解释）</text>
+  <rect x="614" y="568" width="300" height="10" rx="5" fill="#1d2e4d"/>
+  <rect x="614" y="568" width="180" height="10" rx="5" fill="#4ea1ff"/>
+  <text x="614" y="598" fill="#93a7c8" font-size="11">按当前吃水姿态解释得分：越平浮、搬运越少，分越高。</text>
+</svg>

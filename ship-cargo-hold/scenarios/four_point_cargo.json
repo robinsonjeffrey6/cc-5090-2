@@ -1,0 +1,17 @@
+{
+  "id": "four_point_cargo",
+  "name": "四点固定小货舱·配平到港",
+  "description": "四只货箱堆在左舷舱门附近，全部连接点空闲。把它们拖到四个绑扎点固定，并把横倾压到 2° 以内、纵倾压到 5° 以内。",
+  "objective": {
+    "id": "trim_to_port",
+    "name": "稳性配平到港",
+    "heelLimitDeg": 2,
+    "trimLimitDeg": 5
+  },
+  "boxes": [
+    { "id": "B1", "label": "货箱B1 12t", "mass": 12, "x": 3, "y": -1.2, "attached": null },
+    { "id": "B2", "label": "货箱B2 8t",  "mass": 8,  "x": 5, "y": -1.2, "attached": null },
+    { "id": "B3", "label": "货箱B3 10t", "mass": 10, "x": 7, "y": -1.2, "attached": null },
+    { "id": "B4", "label": "货箱B4 6t",  "mass": 6,  "x": 9, "y": -1.2, "attached": null }
+  ]
+}

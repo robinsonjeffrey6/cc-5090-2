@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>船舱货载 · 四点固定小货舱</title>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<header>
+  <h1>船舱货载模拟器</h1>
+  <label class="muted small">局面
+    <select id="scenarioSelect"></select>
+  </label>
+  <label class="muted small">换舱约定
+    <select id="modeSelect">
+      <option value="progress" selected>按搬运进度分配（连续）</option>
+      <option value="instant">瞬时换舱（阶跃）</option>
+    </select>
+  </label>
+  <button id="resetBtn" class="primary">打开四点固定小货舱（复位局面）</button>
+  <button id="exportBtn">导出局面 JSON（供参照程序校验）</button>
+  <a href="docs/operation_map.svg" target="_blank"><button type="button">查看操作图</button></a>
+</header>
+
+<main>
+  <!-- 左列：操作区域 -->
+  <div>
+    <div class="panel">
+      <h2>① 甲板操作区（可直接拖动物箱）</h2>
+      <svg id="deck" class="deck" viewBox="0 0 480 300" role="img" aria-label="货舱甲板布局"></svg>
+      <p class="muted small">
+        拖动货箱：穿过舱门（中央米黄带）即进入搬运过程；松手时若在空闲绑扎点（绿色圆环）吸附半径内则固定，占用的连接点不再接受其他箱子。
+        拖动中反向移动，搬运进度会随之回退，质心与货单按箱的实际所在更新。
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2>④ 瞬时换舱 vs 按进度分配 · 总力矩曲线（当前拖动箱）</h2>
+      <svg id="spark" viewBox="0 0 480 130" role="img" aria-label="两种换舱约定的横向力矩对比"></svg>
+      <table id="seriesTable">
+        <thead><tr><th>搬运进度 p</th><th>进度法 My (t·m)</th><th>瞬时法 My (t·m)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>⑤ 船员协作舱</h2>
+      <div class="row">
+        <input type="text" id="crewName" placeholder="输入船员姓名" value="值班船员">
+        <button id="joinBtn">加入协作舱</button>
+        <button id="copyStateBtn">复制局面链接（含局面 id）</button>
+      </div>
+      <div class="log" id="crewLog" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- 右列：读数与吃水姿态示意 -->
+  <div>
+    <div class="panel">
+      <h2>② 质心 · 总重 · 力矩读数</h2>
+      <div class="row" id="metrics"></div>
+      <h3>两舱货单（跨舱箱按实际所在拆分，总重恒等）</h3>
+      <div class="row">
+        <div style="flex:1">
+          <span class="tag port">左舷舱 P</span>
+          <table id="manifestP"></table>
+        </div>
+        <div style="flex:1">
+          <span class="tag std">右舷舱 S</span>
+          <table id="manifestS"></table>
+        </div>
+      </div>
+      <p id="massCheck" class="small good"></p>
+    </div>
+
+    <div class="panel">
+      <h2>③ 吃水姿态示意（操作区域旁实时联动）</h2>
+      <svg id="attitudeSvg" viewBox="0 0 360 240" style="width:100%;background:var(--panel2);border-radius:8px"></svg>
+      <div class="draft-grid" id="drafts"></div>
+    </div>
+
+    <div class="panel">
+      <h2>⑥ 局内目标：配平到港</h2>
+      <div id="objective"></div>
+      <div id="handCalc" class="handcalc small" style="margin-top:8px;display:none"></div>
+    </div>
+  </div>
+</main>
+
+<script src="src/physics.js"></script>
+<script src="src/scenarios.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

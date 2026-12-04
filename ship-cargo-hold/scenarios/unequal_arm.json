@@ -1,0 +1,17 @@
+{
+  "id": "unequal_arm",
+  "name": "等质量不等距·手算符号",
+  "description": "左右两箱质量都是 8t，但距船心横向距离不同：左舷箱距 3m，右舷箱距 1m。用于手算横向力矩符号。",
+  "handCalc": {
+    "steps": [
+      "左舷箱：m·y = 8 × (-3) = -24 t·m",
+      "右舷箱：m·y = 8 × (+1) = +8 t·m",
+      "合计 My = -24 + 8 = -16 t·m < 0"
+    ],
+    "conclusion": "横向力矩为负，船向左舷（port）一侧横倾。符号规则：y 向右舷为正，My<0 即左舷更重。"
+  },
+  "boxes": [
+    { "id": "UL", "label": "左舷远箱 8t", "mass": 8, "x": 4, "y": -3, "attached": null },
+    { "id": "UR", "label": "右舷近箱 8t", "mass": 8, "x": 4, "y":  1, "attached": null }
+  ]
+}
