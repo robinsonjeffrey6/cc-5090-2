@@ -7,6 +7,11 @@
 
   var state = null, currentScenario = null, moves = 0, crew = [];
   var drag = null;
+  var accum = null;                 // 增量一阶质量矩累加器（拖拽热点只做单箱增量更新）
+  var history = [];                 // 撤回栈：每次换位/增删前的整船货箱快照
+  var selectedId = null;            // 当前选中的货箱（供“移除选中货物”）
+  var lastVerify = null;            // 最近一次全船重算复核结果
+  var HISTORY_LIMIT = 50;
 
   function X(x) { return MAP.x0 + x * MAP.sx; }
   function Y(y) { return MAP.y0 + MAP.h / 2 - y * MAP.sy; }
@@ -25,7 +30,91 @@
     state.boxes.forEach(function (b) { b.halfW = b.halfW || 0.6; b.transfer = null; });
     moves = 0;
     drag = null;
-    log('系统', '打开局面「' + scn.name + '」');
+    history = [];
+    selectedId = null;
+    lastVerify = null;
+    accum = P.createAccumulator(state, mode());
+    log('系统', '打开局面「' + scn.name + '」，增量矩累加器已按全船求和建立基准');
+    renderAll();
+  }
+
+  function pushHistory(kind, boxId) {
+    history.push({ boxes: JSON.parse(JSON.stringify(state.boxes)), moves: moves, kind: kind || 'move', boxId: boxId || null });
+    if (history.length > HISTORY_LIMIT) history.shift();
+  }
+
+  // 撤回：用快照逐箱做增量更新（只动变化的货箱），再与全量求和比对
+  function undo() {
+    if (!history.length) { log('撤回', '撤回栈为空'); return; }
+    var snap = history.pop();
+    // 同一箱的增/删互为逆操作且相邻时相互抵消，成对弹栈，不影响换位历史
+    while (history.length && snap.kind !== 'move') {
+      var top = history[history.length - 1];
+      if (top.kind !== 'move' && top.boxId === snap.boxId) { snap = history.pop(); }
+      else break;
+    }
+    var before = {}, after = {};
+    state.boxes.forEach(function (b) { before[b.id] = b; });
+    snap.boxes.forEach(function (b) { after[b.id] = b; });
+    var changed = 0;
+    snap.boxes.forEach(function (b) {
+      var old = before[b.id];
+      if (!old || JSON.stringify(old) !== JSON.stringify(b)) { accum.updateBox(b); changed++; }
+    });
+    state.boxes.forEach(function (b) {
+      if (!after[b.id]) accum.removeBox(b.id);
+    });
+    state.boxes = snap.boxes;
+    moves = snap.moves;
+    selectedId = null;
+    var rep = fullVerify('撤回长链');
+    log('撤回', '回退一次换位，' + changed + ' 个货箱走增量更新；' + rep);
+    renderAll();
+  }
+
+  // 全船重算复核：比对横倾、纵倾、四角吃水与固定点，漂移时自动重同步
+  function fullVerify(tag) {
+    var v = accum.verify(state);
+    lastVerify = v;
+    var text = '全量复核[' + tag + '] 最大偏差 ' + P.round(v.maxDiff, 10) +
+      '（横倾 ' + P.round(v.diffs.heelDeg, 10) + '°、纵倾 ' + P.round(v.diffs.trimDeg, 10) +
+      '°、吃水 ' + P.round(Math.max(v.diffs['draft.portBow'], v.diffs['draft.stdBow'],
+        v.diffs['draft.portStern'], v.diffs['draft.stdStern']), 10) + ' m），固定点 ' +
+      (v.fixedPointIds.length ? v.fixedPointIds.join('/') : '无');
+    if (!v.ok) {
+      accum.resync(state);
+      log('复核', text + '；超阈已按全量求和重同步');
+    }
+    return text + (v.ok ? '，与全量求和一致' : '');
+  }
+
+  function addCargo() {
+    pushHistory('add', null);
+    var n = state.boxes.length + 1;
+    var box = {
+      id: 'X' + Date.now().toString(36) + n, label: '追加货箱 ' + n + ' 6t',
+      mass: 6, x: P.clamp(2 + (n % 4) * 2, 0, 10), y: n % 2 ? -0.8 : 0.8,
+      halfW: 0.6, attached: null, transfer: null
+    };
+    state.boxes.push(box);
+    accum.addBox(box);
+    history[history.length - 1].boxId = box.id;
+    selectedId = box.id;
+    var rep = fullVerify('增货');
+    log('增删', '追加 6t 自由货箱，增量并入一阶矩；' + rep);
+    renderAll();
+  }
+
+  function removeSelected() {
+    if (!selectedId) { log('增删', '请先在甲板上点选一个货箱'); return; }
+    var b = P.findBox(state, selectedId);
+    if (!b) { selectedId = null; return; }
+    pushHistory('remove', b.id);
+    accum.removeBox(b.id);
+    state.boxes = state.boxes.filter(function (x) { return x.id !== b.id; });
+    selectedId = null;
+    var rep = fullVerify('删货');
+    log('增删', '移除「' + b.label + '」，增量从一阶矩扣除；' + rep);
     renderAll();
   }
 
@@ -58,12 +147,17 @@
     state.boxes.forEach(function (b) {
       var cy = P.boxCenterY(b);
       var w = 46, h = 26;
+      var selected = b.id === selectedId;
       var g = el('g', { class: 'box-shape', 'data-id': b.id, transform: 'translate(' + (X(b.x) - w / 2) + ',' + (Y(cy) - h / 2) + ')' });
       var straddle = b.transfer && P.boxCenterY(b) > -P.HATCH_HALF && P.boxCenterY(b) < P.HATCH_HALF;
-      g.appendChild(el('rect', { width: w, height: h, rx: 5, fill: straddle ? 'rgba(200,155,94,.55)' : 'rgba(78,161,255,.45)', stroke: straddle ? '#c89b5e' : '#4ea1ff', 'stroke-width': 1.5 }));
+      g.appendChild(el('rect', { width: w, height: h, rx: 5,
+        fill: straddle ? 'rgba(200,155,94,.55)' : 'rgba(78,161,255,.45)',
+        stroke: selected ? '#7ee0a8' : (straddle ? '#c89b5e' : '#4ea1ff'),
+        'stroke-width': selected ? 2.5 : 1.5 }));
       var t1 = el('text', { x: 6, y: 16, fill: '#e6eefc', 'font-size': 11 }); t1.textContent = b.label; g.appendChild(t1);
       var t2 = el('text', { x: 6, y: 25, fill: '#93a7c8', 'font-size': 9 });
-      t2.textContent = (b.attached ? '固定@' + b.attached : (b.transfer ? '搬运 p=' + P.round(b.transfer.p, 2) : '自由'));
+      t2.textContent = (b.attached ? '固定@' + b.attached : (b.transfer ? '搬运 p=' + P.round(b.transfer.p, 2) : '自由')) +
+        (selected ? ' · 已选中' : '');
       g.appendChild(t2);
       g.addEventListener('pointerdown', startDrag);
       svg.appendChild(g);
@@ -80,12 +174,15 @@
   function startDrag(e) {
     var id = e.currentTarget.getAttribute('data-id');
     var b = P.findBox(state, id);
+    selectedId = id;
     if (b.attached) { b.attached = null; log('拖拽', b.label + ' 脱离绑扎点，重新布局'); }
     if (!b.transfer) b.transfer = { fromY: b.y, toY: b.y, p: 0 };
-    drag = { id: id, startX: b.x, startY: b.y };
+    pushHistory('move', id);
+    drag = { id: id, startX: b.x, startY: b.y, maxMove: 0 };
     document.getElementById('deck').setPointerCapture(e.pointerId);
     window.addEventListener('pointermove', moveDrag);
     window.addEventListener('pointerup', endDrag);
+    renderAll(true);
   }
 
   function moveDrag(e) {
@@ -94,6 +191,7 @@
     var b = P.findBox(state, drag.id);
     b.x = P.clamp(q.x, 0, 10);
     var y = P.clamp(q.y, -4.5, 4.5);
+    drag.maxMove = Math.max(drag.maxMove, Math.hypot(q.x - drag.startX, y - drag.startY));
     // 首次离开原 y 即确定目标侧；反向拖动时 p 自动回退
     if (!drag.aimed && Math.abs(y - b.transfer.fromY) > 0.05) {
       b.transfer.toY = y >= 0 ? P.HOLDS[1].centroid.y : P.HOLDS[0].centroid.y;
@@ -101,22 +199,26 @@
       log('搬运', b.label + ' 目标舱：' + (b.transfer.toY > 0 ? '右舷舱 S' : '左舷舱 P'));
     }
     P.updateTransfer(state, b.id, y);
+    accum.updateBox(b);   // 快速拖动合并为单箱增量力矩更新，不做全船重算
     renderAll(true);
   }
 
   function endDrag() {
     if (!drag) return;
     var b = P.findBox(state, drag.id);
+    var wasClick = drag.maxMove < 0.15;
     var pt = P.tryAttach(state, b.id);
     if (pt) {
       moves++;
-      log('固定', b.label + ' 吸附到 ' + pt.id + '（' + pt.label + '），连接点已占用');
+      accum.updateBox(b);
+      log('固定', b.label + ' 吸附到 ' + pt.id + '（' + pt.label + '），连接点已占用；' + fullVerify('换位固定'));
     } else {
       P.endTransfer(state, b.id);
       moves++;
-      log('落位', b.label + ' 自由放置在 (' + b.x + ', ' + P.round(b.y, 1) + ')');
-    }
-    drag = null;
+      accum.updateBox(b);
+      log('落位', b.label + ' 自由放置在 (' + b.x + ', ' + P.round(b.y, 1) + ')；' + fullVerify(wasClick ? '点选' : '拖动落位'));
+      if (wasClick) history.pop();   // 纯点选不构成换位，不占撤回栈
+    }    drag = null;
     window.removeEventListener('pointermove', moveDrag);
     window.removeEventListener('pointerup', endDrag);
     renderAll();
@@ -127,8 +229,8 @@
 
   function renderMetrics() {
     var com = P.centerOfMass(state, mode());
-    var m = P.moments(state, mode());
-    var total = P.totalMass(state);
+    var total = accum.totalMass();
+    var m = accum.attitude();
     var html = [
       ['全船总重', total + ' t', ''],
       ['质心 x（船尾向）', fmt(com.x), cls(com.x)],
@@ -155,8 +257,8 @@
 
   /* ---------- 吃水姿态示意 ---------- */
   function renderAttitude() {
-    var a = P.attitude(state, mode());
-    var d = P.drafts(state, mode());
+    var a = accum.attitude();
+    var d = accum.drafts();
     var svg = document.getElementById('attitudeSvg');
     svg.innerHTML = '';
     var cx = 180, cy = 120;
@@ -189,6 +291,19 @@
       ['左前吃水', d.portBow, 'neg'], ['右前吃水', d.stdBow, 'pos'],
       ['左后吃水', d.portStern, 'neg'], ['右后吃水', d.stdStern, 'pos']
     ].map(function (r) { return '<div class="metric"><div class="k">' + r[0] + '</div><div class="v" style="font-size:15px">' + r[1] + ' m</div></div>'; }).join('');
+
+    var inc = document.getElementById('incCheck');
+    if (inc) {
+      if (!lastVerify) {
+        inc.textContent = '增量矩已建立基准（与全船求和同源初始化），落箱/撤回/增删后在此显示全量复核偏差。';
+        inc.className = 'small muted';
+      } else {
+        inc.textContent = '增量矩 vs 全船重算：' + (lastVerify.ok ? '一致 ✓' : '已重同步 ⚠') +
+          '，最大偏差 ' + P.round(lastVerify.maxDiff, 10) + '，固定点 ' +
+          (lastVerify.fixedPointIds.length ? lastVerify.fixedPointIds.join('/') : '无');
+        inc.className = 'small ' + (lastVerify.ok ? 'good' : 'neg');
+      }
+    }
   }
 
   /* ---------- 力矩对比曲线 ---------- */
@@ -280,8 +395,19 @@
     loadScenario(window.SCENARIOS[idx]);
 
     sel.addEventListener('change', function () { loadScenario(window.SCENARIOS[+sel.value]); });
-    document.getElementById('modeSelect').addEventListener('change', renderAll);
+    document.getElementById('modeSelect').addEventListener('change', function () {
+      accum.setMode(mode());
+      log('复核', fullVerify('切换换舱约定'));
+      renderAll();
+    });
     document.getElementById('resetBtn').addEventListener('click', function () { loadScenario(window.SCENARIOS[+sel.value]); });
+    document.getElementById('undoBtn').addEventListener('click', undo);
+    document.getElementById('addCargoBtn').addEventListener('click', addCargo);
+    document.getElementById('removeCargoBtn').addEventListener('click', removeSelected);
+    document.getElementById('verifyBtn').addEventListener('click', function () {
+      log('复核', fullVerify('手动全量复核'));
+      renderAll();
+    });
     document.getElementById('joinBtn').addEventListener('click', function () {
       var name = document.getElementById('crewName').value.trim() || '匿名船员';
       if (crew.indexOf(name) < 0) crew.push(name);

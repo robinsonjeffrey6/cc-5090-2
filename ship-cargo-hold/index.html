@@ -31,8 +31,12 @@
       <svg id="deck" class="deck" viewBox="0 0 480 300" role="img" aria-label="货舱甲板布局"></svg>
       <p class="muted small">
         拖动货箱：穿过舱门（中央米黄带）即进入搬运过程；松手时若在空闲绑扎点（绿色圆环）吸附半径内则固定，占用的连接点不再接受其他箱子。
-        拖动中反向移动，搬运进度会随之回退，质心与货单按箱的实际所在更新。
+        拖动中反向移动，搬运进度会随之回退，质心与货单按箱的实际所在更新。单击货箱即选中（绿框），可移除。
       </p>
+      <div class="row">
+        <button id="addCargoBtn">增货（追加 6t 自由箱）</button>
+        <button id="removeCargoBtn">删货（移除选中货箱）</button>
+      </div>
     </div>
 
     <div class="panel">
@@ -50,6 +54,10 @@
         <input type="text" id="crewName" placeholder="输入船员姓名" value="值班船员">
         <button id="joinBtn">加入协作舱</button>
         <button id="copyStateBtn">复制局面链接（含局面 id）</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="undoBtn">撤回上一次换位/增删</button>
+        <button id="verifyBtn">全船重算复核（对照增量矩）</button>
       </div>
       <div class="log" id="crewLog" style="margin-top:8px"></div>
     </div>
@@ -78,6 +86,7 @@
       <h2>③ 吃水姿态示意（操作区域旁实时联动）</h2>
       <svg id="attitudeSvg" viewBox="0 0 360 240" style="width:100%;background:var(--panel2);border-radius:8px"></svg>
       <div class="draft-grid" id="drafts"></div>
+      <p id="incCheck" class="small muted" style="margin:8px 2px 0"></p>
     </div>
 
     <div class="panel">

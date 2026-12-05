@@ -1,0 +1,37 @@
+{
+  "scenario": "stern_pair",
+  "增量姿态": {
+    "mode": "progress",
+    "Mx": 400,
+    "My": 0,
+    "trimM": 250,
+    "heelDeg": 0,
+    "trimDeg": 5.116,
+    "displacement": 100
+  },
+  "全量姿态": {
+    "mode": "progress",
+    "Mx": 400,
+    "My": 0,
+    "trimM": 250,
+    "heelDeg": 0,
+    "trimDeg": 5.116,
+    "displacement": 100
+  },
+  "四角吃水_增量": {
+    "portBow": 2.107,
+    "stdBow": 2.107,
+    "portStern": 3.893,
+    "stdStern": 3.893,
+    "mean": 3
+  },
+  "固定点": [
+    "P2",
+    "S2"
+  ],
+  "最大偏差": 0,
+  "横倾抵消": true,
+  "纵倾保留": true,
+  "固定点正确": true,
+  "满足既有要求": true
+}

@@ -17,7 +17,8 @@ node -e "require('http')"          # 或直接双击 index.html，本项目不�
 
 ### 启动“船员协作舱”并打开指定局面
 1. 双击 `index.html` 打开窗口；
-2. 在左下角 **⑤ 船员协作舱** 输入姓名，点“加入协作舱”，之后每次拖拽/固定都会带姓名记入操作日志；
+2. 在左下角 **⑤ 船员协作舱** 输入姓名，点“加入协作舱”，之后每次拖拽/固定/撤回/增删都会带姓名记入操作日志，
+   日志同时记录每次“全量复核”的偏差结论；
 3. 点“复制局面链接（含局面 id）”，把形如下面的链接发给其他船员，对方打开即进入同一局面：
    - `index.html?scenario=four_point_cargo`（配平到港）
    - `index.html?scenario=stern_pair`（船尾等重对置核实）
@@ -92,24 +93,76 @@ python3 -I reference/checker.py scenario scenarios/stern_pair.json
 python3 -I reference/checker.py state cargo_state_four_point_cargo.json
 ```
 
+## 6. 增量矩更新与全船重算复核（拖拽热点改造）
+
+### 适用条件（复查前先读）
+- 仅适用于**单箱增量变化**：拖拽、撤回中的逐箱回退、增/删单个货箱。每个动作只改变一个货箱的质量碎片，
+  缓存的一阶质量矩 `Mx=Σm·x`、`My=Σm·y`、总质量按“减旧碎片贡献＋加新碎片贡献”更新，复杂度与全船箱数无关。
+- **不适用**于整船换局面、修改 `SHIP` 船体参数、批量载入：这些路径直接 `createAccumulator` 重建基准，
+  或切换换舱约定时 `setMode` 重算，不走增量。
+- 增量路径只缓存一阶矩；质心面板里的质心、两舱货单仍走全量展开（非拖拽热点，箱数小）。
+- 每次落箱、撤回、增删、切换约定都自动调用 `accum.verify(state)` 做**全船重算复核**，
+  比对横倾、纵倾、四角吃水、总质量与固定点清单；一旦超阈（`1e-9`）自动 `resync` 到全量结果，读数不会漂移。
+
+### 在窗口哪里观察当次结果
+1. 打开 `index.html?scenario=four_point_cargo`，在左下角 **⑤ 船员协作舱** 输入姓名并“加入协作舱”；
+2. 拖任意货箱，松手后看右侧 **③ 吃水姿态示意** 最下方绿色复核行：
+   `增量矩 vs 全船重算：一致 ✓，最大偏差 …，固定点 …`；
+3. 同一结论带姓名写入 **⑤ 船员协作舱** 的操作日志（`全量复核[换位固定]…`）；
+4. 也可点 ⑤ 里的“全船重算复核（对照增量矩）”随时手动复核，或“撤回上一次换位/增删”观察逐箱增量回退。
+   操作图 `docs/operation_map.svg` 编号 ③ 用橙框+绿虚线框标出了复核行位置。
+
+### 练习场景（可复跑的命令行记录）
+```bash
+node tests/incremental.test.js        # 27 项增量矩断言（含撤回长链、穿中心线撤回、扩样）
+node tools/bench_incremental.js       # 误差与耗时基准，落盘 benchmarks/*.json
+node tools/drag_across_centerline.js  # 快速拖箱穿过中心线再撤回，核对最终倾斜方向
+node tools/stern_pair_check.js        # 船尾等重对置：复核横倾抵消、纵倾保留
+```
+
+### 基准开销与样本量对比（本机中位值，5 轮；误差为增量相对全量的最大偏差）
+四点固定小货舱（4 箱、48 个拖动帧）的基准开销存于 `benchmarks/four_point_baseline.json`：
+全量重算约 3.28 µs/帧、增量矩约 1.00 µs/帧（约 3.3×），**姿态与吃水误差均为 0**。
+扩充样本量后（`benchmarks/incremental_benchmark.json`）：
+
+| 箱数 | 全量 ns/帧 | 增量 ns/帧 | 加速比 | 姿态最大误差 | 吃水最大误差 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 6635 | 2706 | 2.45× | 0 | 0 |
+| 16 | 2475 | 1304 | 1.90× | 0 | 0 |
+| 64 | 3878 | 509 | 7.61× | 0 | 0 |
+| 256 | 13538 | 730 | 18.53× | 0 | 0 |
+| 1024 | 62373 | 3004 | 20.76× | 0 | 0 |
+
+注：绝对值随机器负载波动，以 `node tools/bench_incremental.js` 当次输出为准；趋势恒定——单箱增量耗时不随样本量增长，全量耗时随箱数线性上升。
+
+### 两个关键练习的结论
+- **快速拖箱穿过中心线并撤回**：B1 从左舷快速拖到右舷时横倾由 −7.113° 翻到 +1.185°（右舷沉），
+  沿原路撤回后回到 −7.113°（左舷沉），与初值逐位一致，增量/全量全程零偏差（`benchmarks/drag_across_centerline.json`）。
+- **两组等重货分置船尾两侧**：增量路径同样得到 `My=0、heel=0`（横倾抵消），
+  `trimM=250 t·m、trim=+5.116°`（纵倾保留），固定点 P2/S2，满足既有要求（`benchmarks/stern_pair_check.json`）。
+
 JS 引擎与 GUI 另有 Node 测试（无需浏览器）：
 
 ```bash
 node tools/build_scenarios.js     # 由 scenarios/*.json 重新生成 src/scenarios.js
 node tests/engine.test.js         # 25 项物理引擎断言
-node tests/gui_smoke.test.js      # 15 项 DOM 桩冒烟测试（含模拟拖拽到绑扎点）
+node tests/incremental.test.js    # 27 项增量矩/撤回/扩样断言
+node tests/gui_smoke.test.js      # 23 项 DOM 桩冒烟测试（含模拟拖拽、撤回、增删、复核）
 ```
 
 ## 目录结构
 
 ```
 index.html                  独立图形入口（双击打开）
-src/physics.js              物理引擎（浏览器/Node 通用 UMD）
-src/app.js                  GUI 主控：拖拽、读数、吃水姿态、曲线、协作、目标
+src/physics.js              物理引擎 + MomentAccumulator 增量矩累加器（浏览器/Node 通用 UMD）
+src/app.js                  GUI 主控：拖拽热点走增量、撤回栈、增删货物、全量复核
 src/scenarios.js            由 JSON 局面生成的数据源
 src/styles.css
 scenarios/*.json            三个预设局面
 reference/checker.py        Python 标准库参照程序
-tests/                      Node 引擎测试与 GUI 冒烟测试
-docs/operation_map.svg      操作图（标注吃水姿态示意③的位置）
+tests/                      Node 引擎、增量矩与 GUI 冒烟测试
+tools/bench_incremental.js  增量 vs 全量耗时/误差基准（落盘 benchmarks/）
+tools/drag_across_centerline.js / stern_pair_check.js  练习场景复核脚本
+benchmarks/                 基准开销与练习场景结果 JSON
+docs/operation_map.svg      操作图（标注吃水姿态示意③与复核行位置）
 ```

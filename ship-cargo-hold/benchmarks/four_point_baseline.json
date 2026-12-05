@@ -1,0 +1,15 @@
+{
+  "scenario": "four_point_cargo",
+  "recordedAt": "2026-12-05T00:44:00.225Z",
+  "boxes": 4,
+  "pointerMoves": 48,
+  "rounds": 5,
+  "medianFullTotalNs": 156833,
+  "medianIncrementalTotalNs": 51959,
+  "fullNsPerMove": 3267,
+  "incrementalNsPerMove": 1082,
+  "speedup": 3.02,
+  "maxAttitudeDiffDeg": 0,
+  "maxDraftDiffM": 0,
+  "note": "同一拖动序列下全船重算与增量矩的中位耗时；误差为增量路径相对全量求和的最大偏差。"
+}

@@ -116,23 +116,20 @@
     return { Mx: Mx, My: My, trimM: Mx - totalMass(state) * SHIP.LCF };
   }
 
-  function attitude(state, mode) {
-    mode = mode || 'progress';
-    var m = moments(state, mode), delta = totalMass(state);
-    var heelRad = m.My / (delta * SHIP.GMt);   // 横倾角，正=向右舷
-    var trimRad = m.trimM / (delta * SHIP.GMl); // 纵倾角（绕漂心），正=船尾下沉
+  function attitudeFromMoments(Mx, My, delta, mode) {
+    var trimM = Mx - delta * SHIP.LCF;
+    var heelRad = My / (delta * SHIP.GMt);    // 横倾角，正=向右舷
+    var trimRad = trimM / (delta * SHIP.GMl); // 纵倾角（绕漂心），正=船尾下沉
     return {
       mode: mode,
-      Mx: round(m.Mx), My: round(m.My), trimM: round(m.trimM),
+      Mx: round(Mx), My: round(My), trimM: round(trimM),
       heelDeg: round(heelRad * 180 / Math.PI, 3),
       trimDeg: round(trimRad * 180 / Math.PI, 3),
       displacement: delta
     };
   }
 
-  // 四角吃水：左前/左后/右前/右后
-  function drafts(state, mode) {
-    var a = attitude(state, mode);
+  function draftsFromAttitude(a) {
     var heel = a.heelDeg * Math.PI / 180, trim = a.trimDeg * Math.PI / 180;
     var halfL = SHIP.L / 2, halfB = SHIP.B / 2;
     function d(xSide, ySide) {
@@ -146,6 +143,17 @@
       stdStern:  d( halfL,  halfB),
       mean: round(SHIP.T0, 3)
     };
+  }
+
+  function attitude(state, mode) {
+    mode = mode || 'progress';
+    var m = moments(state, mode), delta = totalMass(state);
+    return attitudeFromMoments(m.Mx, m.My, delta, mode);
+  }
+
+  // 四角吃水：左前/左后/右前/右后
+  function drafts(state, mode) {
+    return draftsFromAttitude(attitude(state, mode));
   }
 
   // 两舱货单：跨舱箱子按进度拆分质量；总质量与全船总重始终一致
@@ -244,6 +252,124 @@
              score: score, done: done, reason: reason, heelDeg: a.heelDeg, trimDeg: a.trimDeg };
   }
 
+  /*
+   * 增量一阶质量矩累加器：缓存 Mx=Σm·x、My=Σm·y 与总质量，
+   * 单个货箱移动/增删时只减去旧碎片贡献、加上新碎片贡献（O(碎片数)，与全船箱数无关），
+   * 快速拖动合并成一连串增量更新；verify() 随时用全量重算做交叉校验。
+   */
+  function boxMoments(box, mode) {
+    var fs = fragments({ boxes: [box] }, mode);
+    var out = { mass: 0, Mx: 0, My: 0 };
+    fs.forEach(function (f) { out.mass += f.mass; out.Mx += f.mass * f.x; out.My += f.mass * f.y; });
+    return out;
+  }
+
+  function MomentAccumulator(state, mode) {
+    this.mode = mode || 'progress';
+    this.entries = {};
+    this.Mx = SHIP.hullMass * SHIP.hullCG.x;
+    this.My = SHIP.hullMass * SHIP.hullCG.y;
+    this.mass = SHIP.hullMass;
+    var self = this;
+    state.boxes.forEach(function (b) {
+      var c = boxMoments(b, self.mode);
+      self.entries[b.id] = c;
+      self.Mx += c.Mx; self.My += c.My; self.mass += c.mass;
+    });
+  }
+
+  MomentAccumulator.prototype._apply = function (id, c, sign) {
+    this.Mx += sign * c.Mx; this.My += sign * c.My; this.mass += sign * c.mass;
+  };
+  MomentAccumulator.prototype.addBox = function (box) {
+    if (this.entries[box.id]) { this.updateBox(box); return; }
+    var c = boxMoments(box, this.mode);
+    this.entries[box.id] = c;
+    this._apply(box.id, c, +1);
+  };
+  MomentAccumulator.prototype.removeBox = function (id) {
+    var c = this.entries[id];
+    if (!c) return;
+    this._apply(id, c, -1);
+    delete this.entries[id];
+  };
+  MomentAccumulator.prototype.updateBox = function (box) {
+    var prev = this.entries[box.id];
+    if (!prev) { this.addBox(box); return; }
+    var c = boxMoments(box, this.mode);
+    this.Mx += c.Mx - prev.Mx; this.My += c.My - prev.My; this.mass += c.mass - prev.mass;
+    this.entries[box.id] = c;
+  };
+  MomentAccumulator.prototype.setMode = function (mode) {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    this.Mx = SHIP.hullMass * SHIP.hullCG.x;
+    this.My = SHIP.hullMass * SHIP.hullCG.y;
+    this.mass = SHIP.hullMass;
+    var self = this;
+    Object.keys(this.entries).forEach(function (id) {
+      var c = boxMoments(self._stateBox(id), self.mode);
+      self.entries[id] = c;
+      self.Mx += c.Mx; self.My += c.My; self.mass += c.mass;
+    });
+  };
+  MomentAccumulator.prototype._stateBox = function (id) {
+    if (!this.stateRef) throw new Error('setMode 需要先 attachState');
+    return findBox(this.stateRef, id);
+  };
+  MomentAccumulator.prototype.attachState = function (state) { this.stateRef = state; };
+  MomentAccumulator.prototype.totalMass = function () { return this.mass; };
+  MomentAccumulator.prototype.attitude = function () {
+    return attitudeFromMoments(this.Mx, this.My, this.mass, this.mode);
+  };
+  MomentAccumulator.prototype.drafts = function () {
+    return draftsFromAttitude(this.attitude());
+  };
+  // 与全船重算逐项比对（横倾、纵倾、四角吃水、质量、固定点），返回最大偏差
+  MomentAccumulator.prototype.verify = function (state) {
+    var full = attitude(state, this.mode);
+    var inc = this.attitude();
+    var dFull = drafts(state, this.mode), dInc = this.drafts();
+    var keys = ['Mx', 'My', 'trimM', 'heelDeg', 'trimDeg', 'displacement'];
+    var maxDiff = 0, diffs = {};
+    keys.forEach(function (k) {
+      var d = Math.abs(full[k] - inc[k]);
+      diffs[k] = d; if (d > maxDiff) maxDiff = d;
+    });
+    var draftKeys = ['portBow', 'stdBow', 'portStern', 'stdStern', 'mean'];
+    var maxDraftDiff = 0;
+    draftKeys.forEach(function (k) {
+      var d = Math.abs(dFull[k] - dInc[k]);
+      diffs['draft.' + k] = d; if (d > maxDraftDiff) maxDraftDiff = d;
+    });
+    if (maxDraftDiff > maxDiff) maxDiff = maxDraftDiff;
+    var incMass = this.mass, fullMass = totalMass(state);
+    var occ = occupiedPointIds(state);
+    return {
+      ok: maxDiff < 1e-9 && Math.abs(incMass - fullMass) < 1e-9,
+      maxDiff: maxDiff, diffs: diffs,
+      massDiff: Math.abs(incMass - fullMass),
+      incremental: inc, full: full,
+      draftsIncremental: dInc, draftsFull: dFull,
+      fixedPointIds: Object.keys(occ).sort()
+    };
+  };
+  // 校验不过时用全量结果强制重同步，保证后续读数与全船求和一致
+  MomentAccumulator.prototype.resync = function (state) {
+    var m = moments(state, this.mode);
+    this.Mx = m.Mx; this.My = m.My; this.mass = totalMass(state);
+    var self = this;
+    state.boxes.forEach(function (b) { self.entries[b.id] = boxMoments(b, self.mode); });
+    Object.keys(this.entries).forEach(function (id) {
+      if (!findBox(state, id)) delete self.entries[id];
+    });
+  };
+  function createAccumulator(state, mode) {
+    var acc = new MomentAccumulator(state, mode);
+    acc.attachState(state);
+    return acc;
+  }
+
   var api = {
     SHIP: SHIP, HOLDS: HOLDS, LASHING_POINTS: LASHING_POINTS, HATCH_HALF: HATCH_HALF,
     clamp: clamp, round: round, holdOfY: holdOfY, pointById: pointById,
@@ -252,7 +378,9 @@
     centerOfMass: centerOfMass, moments: moments, attitude: attitude, drafts: drafts,
     manifests: manifests, momentSeries: momentSeries,
     beginTransfer: beginTransfer, updateTransfer: updateTransfer, endTransfer: endTransfer,
-    tryAttach: tryAttach, findBox: findBox, objectiveStatus: objectiveStatus
+    tryAttach: tryAttach, findBox: findBox, objectiveStatus: objectiveStatus,
+    MomentAccumulator: MomentAccumulator, createAccumulator: createAccumulator,
+    boxMoments: boxMoments, attitudeFromMoments: attitudeFromMoments, draftsFromAttitude: draftsFromAttitude
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

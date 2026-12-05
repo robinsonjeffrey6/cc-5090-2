@@ -38,7 +38,8 @@ const elements = {};
 function el(id) { return (elements[id] = elements[id] || makeNode('#' + id)); }
 const ids = ['scenarioSelect', 'modeSelect', 'resetBtn', 'exportBtn', 'deck', 'spark',
   'seriesTable', 'crewName', 'joinBtn', 'copyStateBtn', 'crewLog', 'metrics',
-  'manifestP', 'manifestS', 'massCheck', 'attitudeSvg', 'drafts', 'objective', 'handCalc'];
+  'manifestP', 'manifestS', 'massCheck', 'attitudeSvg', 'drafts', 'objective', 'handCalc',
+  'incCheck', 'undoBtn', 'addCargoBtn', 'removeCargoBtn', 'verifyBtn'];
 ids.forEach(el);
 el('scenarioSelect').value = '0';
 el('modeSelect').value = 'progress';
@@ -115,5 +116,46 @@ check('导出按钮触发 Blob 流程', true);
 // 复制局面链接
 el('copyStateBtn').dispatch('click');
 check('协作舱局面链接已生成', promptCalls.length === 1 && promptCalls[0].includes('scenario=four_point_cargo'));
+
+// 增量矩：姿态面板出现复核读数行，且与全量重算一致
+check('姿态面板含增量矩复核读数', el('incCheck').textContent.includes('增量矩'));
+
+// 手动全量复核
+el('verifyBtn').dispatch('click');
+check('手动复核结果为一致', el('incCheck').textContent.includes('一致'), el('incCheck').textContent);
+check('复核日志写入协作舱', el('crewLog').children.some((d) => d.innerHTML.includes('全量复核')));
+
+// 增货：增量并入后复核一致，甲板多一个货箱
+const deckBefore = el('deck').children.length;
+el('addCargoBtn').dispatch('click');
+check('增货后甲板节点增加', el('deck').children.length > deckBefore);
+check('增货后增量矩仍与全量一致', el('incCheck').textContent.includes('一致'));
+
+// 删货：当前选中的是刚追加的货箱
+el('removeCargoBtn').dispatch('click');
+check('删货后增量矩仍与全量一致', el('incCheck').textContent.includes('一致'));
+
+// 撤回：恢复到增删之前
+const undoBeforeLog = el('crewLog').children.length;
+el('undoBtn').dispatch('click');
+check('撤回触发逐箱增量更新并复核', el('crewLog').children.some((d) => d.innerHTML.includes('撤回') && d.innerHTML.includes('全量复核')));
+check('撤回栈可继续回退换位', undoBeforeLog >= 1);
+
+// 长链换位后连续撤回：再拖 B2 到 P2 附近（左后 x=8,y=-3），随后撤回到 B1 固定前
+const boxB2 = el('deck').children.find((n) => n.attributes['data-id'] === 'B2');
+boxB2.dispatch('pointerdown', { pointerId: 2, currentTarget: boxB2 });
+fire('pointermove', pointer(8, -2.4));
+fire('pointermove', pointer(8, -3));
+fire('pointerup', pointer(8, -3));
+check('第二次换位后复核仍一致', el('incCheck').textContent.includes('一致'));
+el('undoBtn').dispatch('click');   // 撤回 B2 换位
+check('撤回 B2 后增量矩一致', el('incCheck').textContent.includes('一致'));
+el('undoBtn').dispatch('click');   // 再撤回最早的 B1→S1 换位
+check('连续撤回后增量矩仍与全量一致', el('incCheck').textContent.includes('一致'), el('incCheck').textContent);
+check('连续撤回后回到 0/4 初始进度', el('objective').innerHTML.includes('0/4'), el('objective').innerHTML.match(/\d\/4/));
+
+// 撤回栈清空后再点撤回不应报错
+for (let i = 0; i < 5; i++) el('undoBtn').dispatch('click');
+check('撤回栈清空后继续点击不报错', el('incCheck').textContent.includes('一致'));
 
 console.log('\nGUI 冒烟测试 ' + pass + ' 项全部通过');

@@ -1,0 +1,66 @@
+{
+  "generatedAt": "2026-12-05T00:44:00.226Z",
+  "rounds": 5,
+  "rows": [
+    {
+      "boxes": 4,
+      "pointerMoves": 48,
+      "fullTotalNs": 421750,
+      "incrementalTotalNs": 133125,
+      "fullNsPerMove": 8786,
+      "incrementalNsPerMove": 2773,
+      "speedup": 3.17,
+      "maxAttitudeDiffDeg": 0,
+      "maxDraftDiffM": 0,
+      "verifyIncludedTotalNs": 516542
+    },
+    {
+      "boxes": 16,
+      "pointerMoves": 192,
+      "fullTotalNs": 571583,
+      "incrementalTotalNs": 205916,
+      "fullNsPerMove": 2977,
+      "incrementalNsPerMove": 1072,
+      "speedup": 2.78,
+      "maxAttitudeDiffDeg": 0,
+      "maxDraftDiffM": 0,
+      "verifyIncludedTotalNs": 630709
+    },
+    {
+      "boxes": 64,
+      "pointerMoves": 768,
+      "fullTotalNs": 3409000,
+      "incrementalTotalNs": 371875,
+      "fullNsPerMove": 4439,
+      "incrementalNsPerMove": 484,
+      "speedup": 9.17,
+      "maxAttitudeDiffDeg": 0,
+      "maxDraftDiffM": 0,
+      "verifyIncludedTotalNs": 3747417
+    },
+    {
+      "boxes": 256,
+      "pointerMoves": 3072,
+      "fullTotalNs": 41769708,
+      "incrementalTotalNs": 2525250,
+      "fullNsPerMove": 13597,
+      "incrementalNsPerMove": 822,
+      "speedup": 16.54,
+      "maxAttitudeDiffDeg": 0,
+      "maxDraftDiffM": 0,
+      "verifyIncludedTotalNs": 46013500
+    },
+    {
+      "boxes": 1024,
+      "pointerMoves": 12288,
+      "fullTotalNs": 800379418,
+      "incrementalTotalNs": 43487708,
+      "fullNsPerMove": 65135,
+      "incrementalNsPerMove": 3539,
+      "speedup": 18.4,
+      "maxAttitudeDiffDeg": 0,
+      "maxDraftDiffM": 0,
+      "verifyIncludedTotalNs": 745151000
+    }
+  ]
+}

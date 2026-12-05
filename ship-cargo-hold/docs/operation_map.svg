@@ -16,7 +16,7 @@
   <!-- 左列 -->
   <rect x="30" y="146" width="540" height="220" rx="8" fill="#16233b" stroke="#2c436b"/>
   <circle cx="54" cy="172" r="13" fill="#4ea1ff"/><text x="50" y="177" fill="#081322" font-size="14" font-weight="700">1</text>
-  <text x="76" y="177" fill="#e6eefc" font-size="15" font-weight="600">甲板操作区：直接拖动物箱，跨舱门搬运，绑扎点吸附固定</text>
+  <text x="76" y="177" fill="#e6eefc" font-size="15" font-weight="600">甲板操作区：拖动物箱跨舱门搬运、绑扎点吸附；下方增货/删货（点选绿框）按钮</text>
   <rect x="50" y="192" width="500" height="158" rx="6" fill="#1d2e4d"/>
   <rect x="50" y="192" width="500" height="72" fill="rgba(224,108,117,.12)"/>
   <rect x="50" y="278" width="500" height="72" fill="rgba(97,175,239,.12)"/>
@@ -41,8 +41,8 @@
 
   <rect x="30" y="528" width="540" height="86" rx="8" fill="#16233b" stroke="#2c436b"/>
   <circle cx="54" cy="554" r="13" fill="#4ea1ff"/><text x="50" y="559" fill="#081322" font-size="14" font-weight="700">5</text>
-  <text x="76" y="559" fill="#e6eefc" font-size="15" font-weight="600">船员协作舱：船员加入、带局面 id 的协作链接、带姓名的操作日志</text>
-  <text x="76" y="585" fill="#93a7c8" font-size="12">启动：双击 index.html 打开；协作链接形如 index.html?scenario=four_point_cargo</text>
+  <text x="76" y="559" fill="#e6eefc" font-size="15" font-weight="600">船员协作舱：船员加入、协作链接、操作日志、撤回换位/增删、全船重算复核</text>
+  <text x="76" y="585" fill="#93a7c8" font-size="12">启动：双击 index.html 打开；协作链接形如 index.html?scenario=four_point_cargo；复核结论写入下方日志</text>
 
   <!-- 右列 -->
   <rect x="590" y="146" width="360" height="150" rx="8" fill="#16233b" stroke="#2c436b"/>
@@ -56,7 +56,7 @@
   <text x="626" y="266" fill="#7ee0a8" font-size="11">空船+P+S = 全船总重 ✓</text>
 
   <!-- ③ 吃水姿态示意：重点高亮 -->
-  <rect x="584" y="306" width="372" height="200" rx="10" fill="#16233b" stroke="#ffb454" stroke-width="2.5"/>
+  <rect x="584" y="306" width="372" height="212" rx="10" fill="#16233b" stroke="#ffb454" stroke-width="2.5"/>
   <circle cx="614" cy="332" r="13" fill="#ffb454"/><text x="610" y="337" fill="#081322" font-size="14" font-weight="700">3</text>
   <text x="636" y="337" fill="#ffb454" font-size="15" font-weight="700">吃水姿态示意（本图重点标注位置）</text>
   <rect x="610" y="350" width="320" height="110" rx="6" fill="#1d2e4d"/>
@@ -66,6 +66,8 @@
     <circle cx="770" cy="405" r="6" fill="#ffb454"/>
   </g>
   <text x="620" y="478" fill="#93a7c8" font-size="11">船体随横倾旋转、水面线倾斜，附四角吃水数值（左前/右前/左后/右后）</text>
+  <rect x="610" y="486" width="320" height="14" rx="4" fill="rgba(126,224,168,.12)" stroke="#7ee0a8" stroke-dasharray="3 2"/>
+  <text x="616" y="497" fill="#7ee0a8" font-size="10">③底部：增量矩 vs 全船重算复核行（偏差/固定点，落箱·撤回·增删后刷新）</text>
   <line x1="560" y1="256" x2="600" y2="330" stroke="#ffb454" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="470" y="250" fill="#ffb454" font-size="12">③ 就在操作区右侧，与左侧拖拽实时联动</text>
 
